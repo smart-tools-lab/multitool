@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multitool</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="box">
+    <!-- PRZYCISKI ZAKŁADEK -->
+    <div class="tabs">
+      <button class="tab-btn active" onclick="openTab('converter', this)">Konwerter obrazków</button>
+      <button class="tab-btn" onclick="openTab('tts', this)">Syntezator mowy</button>
+      <button class="tab-btn" onclick="openTab('calc', this)">Kalkulator</button>
+      <button class="tab-btn" onclick="openTab('plot', this)">Wykres funkcji</button>
+      <button type="button" class="tab-btn" onclick="openTab('units', this)">Konwerter jednostek</button>
+    </div>
+
+    <!-- ZAKŁADKA 1: KONWERTER -->
+    <div id="converter" class="tab-content active">
+      <h1>Konwerter formatu obrazków</h1>
+      <p>Wybierz jeden lub więcej plików graficznych, format wyjściowy, jakość oraz skalę:</p>
+
+      <div class="row">
+        <input type="file" id="fileInput" accept="image/*" multiple />
+      </div>
+
+      <div class="row">
+        <label for="formatSelect">Format docelowy:</label>
+        <select id="formatSelect">
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPG</option>
+          <option value="image/webp">WEBP</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="qualityRange">Jakość (JPG / WEBP): <span id="qualityValue">92</span>%</label>
+        <input type="range" id="qualityRange" min="10" max="100" step="1" value="92" />
+        <input type="number" id="qualityInput" min="10" max="100" step="1" value="92" style="width: 82px;" />
+      </div>
+
+      <div class="row">
+        <label for="scaleRange">Skala rozmiaru: <span id="scaleValue">100</span>%</label>
+        <input type="range" id="scaleRange" min="25" max="200" step="5" value="100" />
+        <input type="number" id="scaleInput" min="25" max="200" step="5" value="100" style="width: 82px;" />
+      </div>
+
+      <div class="row" id="singleNameRow">
+        <label for="fileNameInput">Nazwa pliku:</label>
+        <input type="text" id="fileNameInput" value="skonwertowany" placeholder="nazwa bez rozszerzenia" style="width: 220px;" />
+      </div>
+
+      <div id="imgInfo" style="font-size: 13px; color: #94a3b8; margin: 8px 0;">Nie wybrano żadnego pliku.</div>
+
+      <div class="row">
+        <button id="convertBtn" disabled>Konwertuj i pobierz</button>
+      </div>
+
+      <!-- Lista wybranych plików: miniaturka + osobna nazwa dla każdego -->
+      <div id="multiFileList" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 14px;"></div>
+
+      <!-- Zachowane id podglądu na wypadek starszych odwołań, ale domyślnie ukryte przy liście -->
+      <img id="preview" alt="Podgląd obrazka" style="display: none;" />
+    </div>
+    <!-- ZAKŁADKA 2: SYNTEZATOR MOWY -->
+    <div id="tts" class="tab-content">
+      <h1>Syntezator mowy (TTS)</h1>
+      <p>Wpisz tekst, a przeglądarka przeczyta go na głos:</p>
+
+      <div class="row">
+        <textarea id="ttsText" placeholder="Wpisz tutaj tekst po polsku..."></textarea>
+      </div>
+
+      <div class="row">
+        <label for="rateRange">Szybkość mowy: <span id="rateValue">1.0</span>x</label><br />
+        <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1" />
+      </div>
+
+      <div class="row">
+        <label for="voiceSelect">Głos: </label><br />
+        <select id="voiceSelect" style="max-width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff; margin-top: 4px;"></select>
+      </div>
+
+      <div class="row">
+        <label for="volumeRange">Głośność: <span id="volumeValue">100</span>%</label><br />
+        <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="1" />
+      </div>
+
+      <div class="row">
+        <label for="pitchRange">Wysokość dźwięku (ton): <span id="pitchValue">1.0</span></label><br />
+        <input type="range" id="pitchRange" min="0.5" max="1.6" step="0.1" value="1" />
+      </div>
+
+      <div class="row">
+        <button id="speakBtn">Czytaj na głos</button>
+        <button id="stopBtn" class="btn-stop">Stop</button>
+      </div>
+    </div>
+    <!-- ZAKŁADKA 3: KALKULATOR -->
+    <div id="calc" class="tab-content">
+      <h1>Kalkulator</h1>
+
+      <!-- 1. KALKULATOR KLAWISZOWY (JAK W WINDOWS) -->
+      <div class="row">
+        <strong>Kalkulator klawiszowy:</strong>
+
+        <div style="background: #0f1318; border: 1px solid #334155; border-radius: 8px; padding: 12px; margin-top: 8px; max-width: 280px;">
+          <div id="winExpr" style="min-height: 18px; font-size: 12px; color: #94a3b8; text-align: right; word-break: break-all;"></div>
+          <div id="winDisplay" style="font-size: 26px; font-weight: bold; text-align: right; margin-top: 4px; overflow-x: auto;">0</div>
+
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px;">
+            <button type="button" class="win-key" data-action="clear" style="background: #475569;">C</button>
+            <button type="button" class="win-key" data-action="back" style="background: #475569;">←</button>
+            <button type="button" class="win-key" data-op="div" style="background: #334155;">÷</button>
+            <button type="button" class="win-key" data-op="mul" style="background: #334155;">×</button>
+
+            <button type="button" class="win-key" data-digit="7">7</button>
+            <button type="button" class="win-key" data-digit="8">8</button>
+            <button type="button" class="win-key" data-digit="9">9</button>
+            <button type="button" class="win-key" data-op="-" style="background: #334155;">-</button>
+
+            <button type="button" class="win-key" data-digit="4">4</button>
+            <button type="button" class="win-key" data-digit="5">5</button>
+            <button type="button" class="win-key" data-digit="6">6</button>
+            <button type="button" class="win-key" data-op="+" style="background: #334155;">+</button>
+
+            <button type="button" class="win-key" data-digit="1">1</button>
+            <button type="button" class="win-key" data-digit="2">2</button>
+            <button type="button" class="win-key" data-digit="3">3</button>
+            <button type="button" class="win-key" data-action="equals" style="background: #2563eb; grid-row: span 2;">=</button>
+
+            <button type="button" class="win-key" data-digit="0" style="grid-column: span 2;">0</button>
+            <button type="button" class="win-key" data-digit=".">.</button>
+          </div>
+        </div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #334155; margin: 18px 0;" />
+
+      <!-- 2. PIERWIASTKI (POJEDYNCZY + DODAWANIE / ODEJMOWANIE) -->
+      <div class="row">
+        <strong>Pierwiastki (pojedynczy, dodawanie i odejmowanie):</strong>
+        <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">
+          Wzór: <em>mnożnik1 × ⁿ√(liczba1) [± mnożnik2 × ᵐ√(liczba2)]</em>. Jeśli nie dodajesz drugiego, zostaw drugie pole liczby puste.
+        </div>
+
+        <div style="margin-top: 10px;">
+          <span>Mnożnik 1:</span>
+          <input type="number" id="r1Mult" step="any" value="1" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+          <span>Stopień n:</span>
+          <input type="number" id="r1Deg" step="1" min="1" value="3" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+          <span>Liczba 1:</span>
+          <input type="number" id="r1Base" step="any" placeholder="np. 8" style="width: 90px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        </div>
+
+        <div style="margin-top: 10px;">
+          <select id="rootCombineOp">
+            <option value="none">Tylko pierwszy pierwiastek</option>
+            <option value="+">+ Dodaj drugi pierwiastek</option>
+            <option value="-">- Odejmij drugi pierwiastek</option>
+          </select>
+        </div>
+
+        <div id="secondRootBox" style="margin-top: 10px;">
+          <span>Mnożnik 2:</span>
+          <input type="number" id="r2Mult" step="any" value="1" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+          <span>Stopień m:</span>
+          <input type="number" id="r2Deg" step="1" min="1" value="3" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+          <span>Liczba 2:</span>
+          <input type="number" id="r2Base" step="any" placeholder="np. 27" style="width: 90px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        </div>
+
+        <button type="button" id="rootCalcBtn" style="margin-top: 12px;">Oblicz pierwiastki</button>
+        <div id="rootResult" style="margin-top: 8px; font-weight: bold;"></div>
+      </div>
+
+      <hr style="border: 0; border-top: 1px solid #334155; margin: 18px 0;" />
+
+      <!-- 3. UŁAMKI ZWYKŁE -->
+      <div class="row">
+        <strong>Ułamki zwykłe (licznik / mianownik):</strong><br />
+        <input type="number" id="f1Num" step="1" placeholder="Licznik 1" style="width: 85px; padding: 8px; margin-top: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <span>/</span>
+        <input type="number" id="f1Den" step="1" placeholder="Mian. 1" style="width: 85px; padding: 8px; margin-top: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+
+        <select id="fracOp" style="margin: 6px 4px 0 4px;">
+          <option value="+">+</option>
+          <option value="-">-</option>
+          <option value="mul">×</option>
+          <option value="div">÷</option>
+        </select>
+
+        <input type="number" id="f2Num" step="1" placeholder="Licznik 2" style="width: 85px; padding: 8px; margin-top: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <span>/</span>
+        <input type="number" id="f2Den" step="1" placeholder="Mian. 2" style="width: 85px; padding: 8px; margin-top: 6px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+
+        <button type="button" id="fracCalcBtn" style="margin-top: 6px;">Oblicz ułamek</button>
+        <div id="fracResult" style="margin-top: 8px; font-weight: bold;"></div>
+      </div>
+    </div>
+    <!-- ZAKŁADKA 4: WYKRES FUNKCJI -->
+    <div id="plot" class="tab-content">
+      <h1>Interaktywny wykres funkcji</h1>
+      <p style="font-size: 13px; color: #94a3b8; margin-top: 0;">
+        Przykłady: <code>2*x + 3</code>, <code>x^2 - 4</code>, <code>x^3 - 3*x</code>, <code>sin(x)</code>, <code>sqrt(x)</code>, <code>abs(x)</code>, <code>1/x</code>. Przeciągaj myszą, przybliżaj kółkiem!
+      </p>
+
+      <div class="row">
+        <label for="func1Input"><strong>f(x) =</strong></label>
+        <input type="text" id="func1Input" value="x^2 - 4" placeholder="np. 2*x + 1" style="width: 220px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <button type="button" id="plotBtn" style="margin-left: 6px;">Rysuj f(x)</button>
+      </div>
+
+      <div class="row">
+        <label for="func2Input"><strong>g(x) =</strong></label>
+        <input type="text" id="func2Input" placeholder="opcjonalnie druga funkcja, np. x + 2" style="width: 220px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <button type="button" id="plotFunc2Btn" style="margin-left: 6px; background: #2563eb;">Rysuj g(x)</button>
+      </div>
+
+      <div class="row" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+        <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; color: #cbd5e1;">
+          <input type="checkbox" id="snapToNicePoints" checked />
+          Przyciągaj do pełnych punktów i wykresu
+        </label>
+      </div>
+
+      <div id="plotError" style="color: #f87171; font-size: 13px; min-height: 18px; margin-bottom: 6px;"></div>
+
+      <canvas id="plotCanvas" style="width: 100%; height: 700px; background: #0b0e14; border: 1px solid #334155; border-radius: 8px; display: block; cursor: grab; touch-action: none;"></canvas>
+
+      <div class="row" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;">
+        <span>Sprawdź punkt — <strong>x =</strong></span>
+        <input type="number" id="customXInput" step="any" placeholder="np. 2" style="width: 85px; padding: 7px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <span><strong>y =</strong></span>
+        <input type="number" id="customYInput" step="any" placeholder="opcjonalnie" style="width: 95px; padding: 7px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <button type="button" id="checkCustomPointBtn" style="padding: 7px 12px;">Pokaż wartość</button>
+      </div>
+
+      <div id="plotReadout" style="margin-top: 10px; font-size: 13px; color: #cbd5e1; background: #0f1318; border: 1px solid #334155; border-radius: 8px; padding: 10px; line-height: 1.5;">
+        Wpisz <strong>x</strong> powyżej i kliknij <strong>Pokaż wartość</strong>, wylosuj punkt albo kliknij w siatkę.
+      </div>
+        Najedź lub kliknij na wykresie, aby sprawdzić współrzędne <strong>(x, y)</strong> i wartość <strong>f(x)</strong>.
+      </div>
+          <!-- ZAKŁADKA 5: KONWERTER JEDNOSTEK -->
+ <div id="units" class="tab-content">
+   <h1>Konwerter jednostek</h1>
+
+   <div class="row">
+     <label for="unitCategory">Kategoria: </label>
+     <select id="unitCategory">
+       <option value="length">Długość</option>
+       <option value="mass">Waga / Masa</option>
+       <option value="time">Czas</option>
+       <option value="force">Siła</option>
+       <option value="acceleration">Przyspieszenie</option>
+     </select>
+   </div>
+
+   <div class="row">
+     <label for="unitValue">Wartość: </label>
+     <input type="number" id="unitValue" value="1" step="any" style="width: 160px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+   </div>
+
+   <div class="row">
+     <label for="unitFrom">Z: </label>
+     <select id="unitFrom"></select>
+
+     <label for="unitTo" style="margin-left: 12px;">Na: </label>
+     <select id="unitTo"></select>
+   </div>
+
+   <div class="row">
+     <button type="button" id="unitSwapBtn">Zamień miejscami</button>
+   </div>
+
+   <div id="unitResult" style="font-size: 18px; font-weight: bold; margin: 12px 0;"></div>
+   <div id="unitBreakdown" style="font-size: 13px; color: #94a3b8; line-height: 1.5;"></div>
+ </div>
+  </div>
+
+ <script src="script.js"></script>
+    </div>
+</body>
+</html>
