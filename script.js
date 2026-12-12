@@ -571,94 +571,513 @@ if (stopBtn) {
       });
     });
 
-    // 2. Pierwiastki: pojedynczy + dodawanie / odejmowanie
-    function calcSingleRoot(mult, deg, base) {
-      if (Number.isNaN(mult)) mult = 1;
-      if (!Number.isInteger(deg) || deg < 1 || Number.isNaN(base)) {
-        return { error: "Podaj poprawny stopień (liczba całkowita ≥ 1) i liczbę pod pierwiastkiem." };
-      }
-      if (base < 0 && deg % 2 === 0) {
-        return { error: `Pierwiastek parzystego (${deg}.) stopnia z liczby ujemnej nie istnieje w liczbach rzeczywistych.` };
-      }
-      const rootVal = base < 0
-        ? -Math.pow(Math.abs(base), 1 / deg)
-        : Math.pow(base, 1 / deg);
-      return { value: mult * rootVal };
-    }
+   (function () {
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return null;
+    const rounded = Number(n.toFixed(6));
+    return Object.is(rounded, -0) ? 0 : rounded;
+  }
 
-    // Wyciąganie czynnika przed pierwiastek dla liczb całkowitych, np. sqrt(18) -> 3*sqrt(2)
-    function simplifyRadical(deg, base) {
-      if (!Number.isInteger(base) || base <= 0 || deg < 2) return null;
-      let outside = 1;
-      let inside = base;
-      let d = 2;
-      while (Math.pow(d, deg) <= inside) {
-        const p = Math.pow(d, deg);
-        while (inside % p === 0) {
-          outside *= d;
-          inside /= p;
-        }
-        d++;
-      }
-      return { outside, inside };
-    }
+  const rootCombineOp = document.getElementById("rootCombineOp");
+  const secondRootBox = document.getElementById("secondRootBox");
+  const rootOpBadge = document.getElementById("rootOpBadge");
 
-    document.getElementById("rootCalcBtn").addEventListener("click", () => {
-      const m1 = parseFloat(document.getElementById("r1Mult").value);
-      const n1 = parseInt(document.getElementById("r1Deg").value, 10);
-      const x1 = parseFloat(document.getElementById("r1Base").value);
-      const combineOp = document.getElementById("rootCombineOp").value;
+  const opSymbolMap = {
+    "+": "+",
+    "-": "−",
+    "*": "×",
+    "/": "÷"
+  };
+
+  function syncSecondRootState() {
+    if (!rootCombineOp || !secondRootBox) return;
+    const op = rootCombineOp.value;
+    const hasSecond = op !== "none";
+
+    secondRootBox.style.display = hasSecond ? "inline-flex" : "none";
+    if (rootOpBadge) {
+      rootOpBadge.style.display = hasSecond ? "inline-block" : "none";
+      rootOpBadge.textContent = opSymbolMap[op] || "";
+    }
+  }
+
+  if (rootCombineOp) {
+    rootCombineOp.addEventListener("change", syncSecondRootState);
+    syncSecondRootState();
+  }
+
+  function evalSingleRoot(mult, deg, base) {
+    if (Number.isNaN(mult) || Number.isNaN(deg) || Number.isNaN(base)) {
+      return { error: "Uzupełnij wszystkie pola pierwiastka." };
+    }
+    if (!Number.isInteger(deg) || deg < 1) {
+      return { error: "Stopień pierwiastka musi być liczbą całkowitą ≥ 1." };
+    }
+    if (base < 0 && deg % 2 === 0) {
+      return { error: `Pierwiastek ${deg}. stopnia z liczby ujemnej nie istnieje w ℝ.` };
+    }
+    const rootVal = base < 0 ? -Math.pow(Math.abs(base), 1 / deg) : Math.pow(base, 1 / deg);
+    return { value: mult * rootVal };
+  }
+
+  const rootCalcBtn = document.getElementById("rootCalcBtn");
+  if (rootCalcBtn) {
+    rootCalcBtn.addEventListener("click", () => {
       const out = document.getElementById("rootResult");
+      const m1 = parseFloat(document.getElementById("r1Mult").value);
+      const d1 = parseInt(document.getElementById("r1Deg").value, 10);
+      const b1 = parseFloat(document.getElementById("r1Base").value);
 
-      const first = calcSingleRoot(m1, n1, x1);
-      if (first.error) {
-        out.textContent = first.error;
+      const res1 = evalSingleRoot(m1, d1, b1);
+      if (res1.error) {
+        out.textContent = res1.error;
         return;
       }
 
-      const mult1Clean = Number.isNaN(m1) ? 1 : m1;
-
-      if (combineOp === "none") {
-        const simp1 = simplifyRadical(n1, x1);
-        let symbolic = "";
-        if (simp1) {
-          const totalOut = mult1Clean * simp1.outside;
-          symbolic = simp1.inside === 1
-            ? ` | Dokładnie: ${Number(totalOut.toPrecision(10))}`
-            : ` | Uproszczone: ${totalOut}·√[${n1}](${simp1.inside})`;
-        }
-        out.textContent = `Wynik: ${Number(first.value.toPrecision(12))}${symbolic}`;
+      const op = rootCombineOp.value;
+      if (op === "none") {
+        out.textContent = `Wynik: ${fmtNum(res1.value)}`;
         return;
       }
 
       const m2 = parseFloat(document.getElementById("r2Mult").value);
-      const n2 = parseInt(document.getElementById("r2Deg").value, 10);
-      const x2 = parseFloat(document.getElementById("r2Base").value);
+      const d2 = parseInt(document.getElementById("r2Deg").value, 10);
+      const b2 = parseFloat(document.getElementById("r2Base").value);
 
-      const second = calcSingleRoot(m2, n2, x2);
-      if (second.error) {
-        out.textContent = second.error;
+      const res2 = evalSingleRoot(m2, d2, b2);
+      if (res2.error) {
+        out.textContent = res2.error;
         return;
       }
 
-      const mult2Clean = Number.isNaN(m2) ? 1 : m2;
-      const total = combineOp === "+" ? first.value + second.value : first.value - second.value;
-
-      // Jeśli po uproszczeniu mają ten sam stopień i ten sam wyraz pod pierwiastkiem, pokaż wynik symboliczny
-      let symbolic = "";
-      const s1 = simplifyRadical(n1, x1);
-      const s2 = simplifyRadical(n2, x2);
-      if (s1 && s2 && n1 === n2 && s1.inside === s2.inside) {
-        const c1 = mult1Clean * s1.outside;
-        const c2 = mult2Clean * s2.outside;
-        const sumCoeff = combineOp === "+" ? c1 + c2 : c1 - c2;
-        symbolic = s1.inside === 1
-          ? ` | Dokładnie: ${Number(sumCoeff.toPrecision(10))}`
-          : ` | Dokładnie: ${sumCoeff}·√[${n1}](${s1.inside})`;
+      let total;
+      if (op === "+") total = res1.value + res2.value;
+      else if (op === "-") total = res1.value - res2.value;
+      else if (op === "*") total = res1.value * res2.value;
+      else if (op === "/") {
+        if (res2.value === 0) {
+          out.textContent = "Nie można dzielić przez 0.";
+          return;
+        }
+        total = res1.value / res2.value;
       }
 
-      out.textContent = `Wynik: ${Number(total.toPrecision(12))}${symbolic}`;
+      out.textContent = `Wynik: ${fmtNum(total)}`;
     });
+  }
+
+  // Potęgowanie
+  (function () {
+  const modeSelect = document.getElementById("powModeSelect");
+  const boxes = {
+    pow: document.getElementById("powBoxStandard"),
+    fracPow: document.getElementById("powBoxFrac"),
+    fracToInt: document.getElementById("powBoxFracToInt"),
+    fracToFrac: document.getElementById("powBoxFracToFrac"),
+    rootToInt: document.getElementById("powBoxRootToInt"),
+    formulas: document.getElementById("powBoxFormulas")
+  };
+  const calcBtn = document.getElementById("powCalcBtn");
+  const out = document.getElementById("powResult");
+
+  function fmt(n) {
+    if (!Number.isFinite(n)) return null;
+    const r = Number(n.toFixed(6));
+    return Object.is(r, -0) ? 0 : r;
+  }
+
+  function gcd(a, b) {
+    a = Math.abs(Math.trunc(a));
+    b = Math.abs(Math.trunc(b));
+    while (b !== 0) {
+      const t = b;
+      b = a % b;
+      a = t;
+    }
+    return a || 1;
+  }
+
+  function formatFrac(num, den) {
+    if (den === 0) return null;
+    if (den < 0) {
+      num = -num;
+      den = -den;
+    }
+    if (num === 0) return "0";
+    if (Number.isInteger(num) && Number.isInteger(den)) {
+      const d = gcd(num, den);
+      const rn = num / d;
+      const rd = den / d;
+      return rd === 1 ? `${rn}` : `${rn}/${rd}`;
+    }
+    return `${fmt(num)}/${fmt(den)}`;
+  }
+
+  function termWithSign(coeff, suffix, isFirst) {
+    const c = fmt(coeff);
+    if (c === null || c === 0) return "";
+    const absC = Math.abs(c);
+    const sign = c > 0 ? (isFirst ? "" : " + ") : (isFirst ? "-" : " - ");
+    const coeffStr = (suffix && absC === 1) ? "" : `${absC}`;
+    return `${sign}${coeffStr}${suffix}`;
+  }
+
+  function syncPowMode() {
+    if (!modeSelect) return;
+    const m = modeSelect.value;
+    Object.keys(boxes).forEach((key) => {
+      if (boxes[key]) {
+        boxes[key].style.display = key === m ? "flex" : "none";
+      }
+    });
+    out.textContent = "";
+  }
+
+  if (modeSelect) {
+    modeSelect.addEventListener("change", syncPowMode);
+    syncPowMode();
+  }
+
+  if (calcBtn) {
+    calcBtn.addEventListener("click", () => {
+      const m = modeSelect.value;
+
+      if (m === "pow") {
+        const a = parseFloat(document.getElementById("powBase").value);
+        const b = parseFloat(document.getElementById("powExp").value);
+        if (Number.isNaN(a) || Number.isNaN(b)) {
+          out.textContent = "Wpisz podstawę i wykładnik.";
+          return;
+        }
+        const res = Math.pow(a, b);
+        if (!Number.isFinite(res)) {
+          out.textContent = "Wynik nie należy do liczb rzeczywistych.";
+          return;
+        }
+        out.textContent = `Wynik: ${fmt(res)}`;
+        return;
+      }
+
+      if (m === "fracPow") {
+        const a = parseFloat(document.getElementById("powFracBase").value);
+        const num = parseFloat(document.getElementById("powFracNum").value);
+        const den = parseFloat(document.getElementById("powFracDen").value);
+        if (Number.isNaN(a) || Number.isNaN(num) || Number.isNaN(den)) {
+          out.textContent = "Uzupełnij podstawę, licznik i mianownik.";
+          return;
+        }
+        if (den === 0) {
+          out.textContent = "Mianownik wykładnika nie może być równy 0.";
+          return;
+        }
+        const res = Math.pow(a, num / den);
+        if (!Number.isFinite(res)) {
+          out.textContent = "Wynik nie należy do liczb rzeczywistych.";
+          return;
+        }
+        out.textContent = `Wynik (${a}^(${fmt(num)}/${fmt(den)})): ${fmt(res)}`;
+        return;
+      }
+
+      if (m === "fracToInt") {
+        const p = parseInt(document.getElementById("f2iNum").value, 10);
+        const q = parseInt(document.getElementById("f2iDen").value, 10);
+        const k = parseInt(document.getElementById("f2iExp").value, 10);
+        if (Number.isNaN(p) || Number.isNaN(q) || Number.isNaN(k)) {
+          out.textContent = "Wpisz całkowite p, q oraz wykładnik k.";
+          return;
+        }
+        if (q === 0) {
+          out.textContent = "Mianownik ułamka nie może być równy 0.";
+          return;
+        }
+        if (p === 0 && k < 0) {
+          out.textContent = "Nie można podnieść zera do ujemnej potęgi.";
+          return;
+        }
+
+        let resNum, resDen;
+        if (k >= 0) {
+          resNum = Math.pow(p, k);
+          resDen = Math.pow(q, k);
+        } else {
+          const absK = Math.abs(k);
+          resNum = Math.pow(q, absK);
+          resDen = Math.pow(p, absK);
+        }
+
+        const fracText = formatFrac(resNum, resDen);
+        const decVal = resDen !== 0 ? fmt(resNum / resDen) : null;
+        out.textContent = decVal !== null
+          ? `Wynik: ${fracText} (dziesiętnie: ${decVal})`
+          : "Nie można podzielić przez 0.";
+        return;
+      }
+
+      if (m === "fracToFrac") {
+        const p = parseFloat(document.getElementById("f2fBaseNum").value);
+        const q = parseFloat(document.getElementById("f2fBaseDen").value);
+        const num = parseFloat(document.getElementById("f2fExpNum").value);
+        const den = parseFloat(document.getElementById("f2fExpDen").value);
+        if ([p, q, num, den].some(Number.isNaN)) {
+          out.textContent = "Uzupełnij oba ułamki (podstawę i wykładnik).";
+          return;
+        }
+        if (q === 0 || den === 0) {
+          out.textContent = "Żaden mianownik nie może być równy 0.";
+          return;
+        }
+        const baseVal = p / q;
+        const expVal = num / den;
+        const res = Math.pow(baseVal, expVal);
+        if (!Number.isFinite(res)) {
+          out.textContent = "Wynik nie należy do liczb rzeczywistych.";
+          return;
+        }
+        out.textContent = `Wynik (${fmt(baseVal)}^(${fmt(num)}/${fmt(den)})): ${fmt(res)}`;
+        return;
+      }
+
+      if (m === "rootToInt") {
+        const mult = parseFloat(document.getElementById("r2iMult").value);
+        const deg = parseInt(document.getElementById("r2iDeg").value, 10);
+        const base = parseFloat(document.getElementById("r2iBase").value);
+        const k = parseInt(document.getElementById("r2iExp").value, 10);
+        if ([mult, deg, base, k].some(Number.isNaN)) {
+          out.textContent = "Uzupełnij mnożnik, stopień, liczbę i potęgę k.";
+          return;
+        }
+        if (deg < 1) {
+          out.textContent = "Stopień pierwiastka musi być ≥ 1.";
+          return;
+        }
+        if (base < 0 && deg % 2 === 0) {
+          out.textContent = "Pierwiastek parzystego stopnia z liczby ujemnej nie jest rzeczywisty.";
+          return;
+        }
+
+        const multPow = Math.pow(mult, k);
+        const rootVal = Math.pow(base, 1 / deg);
+        const exactVal = Math.pow(rootVal, k);
+        const combined = multPow * exactVal;
+
+        // Gdy k jest wielokrotnością stopnia pierwiastka, pierwiastek znika całkowicie
+        if (k % deg === 0) {
+          const cleanInside = Math.pow(base, k / deg);
+          out.textContent = `Wynik: ${fmt(multPow * cleanInside)}`;
+          return;
+        }
+
+        const dec = fmt(combined);
+        out.textContent = dec !== null
+          ? `Wynik przybliżony: ${dec} (współczynnik przed potęgą: ${fmt(multPow)})`
+          : "Wynik poza zakresem liczb rzeczywistych.";
+        return;
+      }
+
+      if (m === "formulas") {
+        const deg = parseInt(document.getElementById("formDegree").value, 10);
+        const rawVar = (document.getElementById("formVar").value || "x").trim();
+        const v = /^[a-zA-Z]$/.test(rawVar) ? rawVar : "x";
+        const k = parseFloat(document.getElementById("formK").value);
+        const xValRaw = document.getElementById("formVarVal").value;
+        const hasXVal = xValRaw !== "" && !Number.isNaN(parseFloat(xValRaw));
+        const xVal = hasXVal ? parseFloat(xValRaw) : null;
+
+        if (Number.isNaN(k)) {
+          out.textContent = `Wpisz liczbę k (np. 3 dla (${v} + 3)).`;
+          return;
+        }
+
+        const fk = fmt(k);
+        const kAbs = Math.abs(fk);
+        const kSignPlus = fk >= 0 ? `+ ${fk}` : `- ${kAbs}`;
+        const kSignMinus = fk >= 0 ? `- ${fk}` : `+ ${kAbs}`;
+
+        if (deg === 2) {
+          const sumExp = `${termWithSign(1, `${v}²`, true)}${termWithSign(2 * fk, v, false)}${termWithSign(fk * fk, "", false)}`;
+          const diffExp = `${termWithSign(1, `${v}²`, true)}${termWithSign(-2 * fk, v, false)}${termWithSign(fk * fk, "", false)}`;
+          const sqDiffExp = `${termWithSign(1, `${v}²`, true)}${termWithSign(-fk * fk, "", false)}`;
+
+          const lines = [
+            `<div>(${v} ${kSignPlus})² = <strong>${sumExp}</strong></div>`,
+            `<div>(${v} ${kSignMinus})² = <strong>${diffExp}</strong></div>`,
+            `<div>${v}² - (${fk})² = (${v} - ${fk})(${v} + ${fk}) = <strong>${sqDiffExp}</strong></div>`
+          ];
+
+          if (hasXVal) {
+            lines.push(
+              `<div style="margin-top: 6px; opacity: 0.9;">Dla ${v} = ${fmt(xVal)}: (${v}${kSignPlus})² = <strong>${fmt(Math.pow(xVal + k, 2))}</strong>, (${v}${kSignMinus})² = <strong>${fmt(Math.pow(xVal - k, 2))}</strong></div>`
+            );
+          }
+          out.innerHTML = lines.join("");
+          return;
+        }
+
+        if (deg === 3) {
+          const sum3Exp = [
+            termWithSign(1, `${v}³`, true),
+            termWithSign(3 * fk, `${v}²`, false),
+            termWithSign(3 * fk * fk, v, false),
+            termWithSign(Math.pow(fk, 3), "", false)
+          ].join("");
+
+          const diff3Exp = [
+            termWithSign(1, `${v}³`, true),
+            termWithSign(-3 * fk, `${v}²`, false),
+            termWithSign(3 * fk * fk, v, false),
+            termWithSign(-Math.pow(fk, 3), "", false)
+          ].join("");
+
+          const sumCubesShort = `${v}³ + ${fmt(Math.pow(fk, 3))} = (${v} + ${fk})(${v}² ${termWithSign(-fk, v, true).trim()} + ${fmt(fk * fk)})`;
+          const diffCubesShort = `${v}³ - ${fmt(Math.pow(fk, 3))} = (${v} - ${fk})(${v}² ${termWithSign(fk, v, true).trim()} + ${fmt(fk * fk)})`;
+
+          const lines = [
+            `<div>(${v} ${kSignPlus})³ = <strong>${sum3Exp}</strong></div>`,
+            `<div>(${v} ${kSignMinus})³ = <strong>${diff3Exp}</strong></div>`,
+            `<div>${sumCubesShort}</div>`,
+            `<div>${diffCubesShort}</div>`
+          ];
+
+          if (hasXVal) {
+            lines.push(
+              `<div style="margin-top: 6px; opacity: 0.9;">Dla ${v} = ${fmt(xVal)}: (${v}${kSignPlus})³ = <strong>${fmt(Math.pow(xVal + k, 3))}</strong>, (${v}${kSignMinus})³ = <strong>${fmt(Math.pow(xVal - k, 3))}</strong></div>`
+            );
+          }
+          out.innerHTML = lines.join("");
+        }
+      }
+    });
+  }
+})();
+
+  // Równania dowolnego stopnia f(x) = 0 (bisekcja + sieczne na szerokim zakresie)
+  function compilePoly(raw) {
+    let expr = raw.replace(/,/g, ".").replace(/\s+/g, "");
+    if (expr.includes("=")) {
+      const parts = expr.split("=");
+      if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        throw new Error("Niepoprawny znak '='.");
+      }
+      expr = `(${parts[0]})-(${parts[1]})`;
+    }
+    expr = expr
+      .replace(/(\d)(x)/gi, "$1*x")
+      .replace(/\)(x)/gi, ")*x")
+      .replace(/(x)\(/gi, "x*(")
+      .replace(/\^/g, "**");
+
+    if (!/^[0-9xX+\-*/().]+$/.test(expr)) {
+      throw new Error("Użyj tylko liczb, x oraz znaków + - * / ^ ( ).");
+    }
+    return new Function("x", `"use strict"; return (${expr});`);
+  }
+
+  const eqCalcBtn = document.getElementById("eqCalcBtn");
+  if (eqCalcBtn) {
+    eqCalcBtn.addEventListener("click", () => {
+      const raw = document.getElementById("eqInput").value.trim();
+      const out = document.getElementById("eqResult");
+
+      if (!raw) {
+        out.textContent = "Wpisz równanie, np. x^2 - 5x + 6";
+        return;
+      }
+
+      let f;
+      try {
+        f = compilePoly(raw);
+        if (typeof f(1) !== "number") throw new Error("Błędny zapis.");
+      } catch (err) {
+        out.textContent = err.message || "Niepoprawny zapis równania.";
+        return;
+      }
+
+      // Sprawdzenie, czy funkcja jest stała (np. 0 = 0 lub 5 = 0)
+      const samples = [-7, -2, 0, 3, 11].map((v) => f(v));
+      if (samples.every((v) => Math.abs(v - samples[0]) < 1e-12)) {
+        out.textContent = Math.abs(samples[0]) < 1e-9
+          ? "Równanie tożsamościowe (nieskończenie wiele rozwiązań)."
+          : "Równanie sprzeczne (brak rozwiązań).";
+        return;
+      }
+
+      const roots = [];
+      const addRoot = (val) => {
+        const clean = fmtNum(val);
+        if (clean !== null && !roots.some((r) => Math.abs(r - clean) < 1e-4)) {
+          roots.push(clean);
+        }
+      };
+
+      // Skanowanie przedziału [-500, 500] z drobnym krokiem
+      const minX = -500;
+      const maxX = 500;
+      const step = 0.25;
+
+      for (let x = minX; x < maxX; x += step) {
+        const x2 = x + step;
+        const y1 = f(x);
+        const y2 = f(x2);
+
+        if (!Number.isFinite(y1) || !Number.isFinite(y2)) continue;
+
+        if (Math.abs(y1) < 1e-9) {
+          addRoot(x);
+          continue;
+        }
+
+        // Zmiana znaku lub lokalne dotknięcie zera (pierwiastek parzystokrotny, np. (x-2)^2)
+        if (y1 * y2 < 0) {
+          let a = x;
+          let b = x2;
+          let fa = y1;
+          for (let i = 0; i < 65; i++) {
+            const mid = (a + b) / 2;
+            const fm = f(mid);
+            if (Math.abs(fm) < 1e-11) {
+              a = b = mid;
+              break;
+            }
+            if (fa * fm < 0) {
+              b = mid;
+            } else {
+              a = mid;
+              fa = fm;
+            }
+          }
+          addRoot((a + b) / 2);
+        } else {
+          // Szukanie minimum |f(x)| na kroku dla pierwiastków podwójnych typu x^2 - 4x + 4
+          const mid = (x + x2) / 2;
+          const ym = f(mid);
+          if (Math.abs(ym) < Math.abs(y1) && Math.abs(ym) < Math.abs(y2)) {
+            let l = x;
+            let r = x2;
+            for (let i = 0; i < 50; i++) {
+              const m1 = l + (r - l) / 3;
+              const m2 = r - (r - l) / 3;
+              if (Math.abs(f(m1)) < Math.abs(f(m2))) r = m2;
+              else l = m1;
+            }
+            const cand = (l + r) / 2;
+            if (Math.abs(f(cand)) < 1e-6) addRoot(cand);
+          }
+        }
+      }
+
+      roots.sort((a, b) => a - b);
+
+      if (roots.length === 0) {
+        out.textContent = "Brak rozwiązań rzeczywistych (w przedziale [-500, 500]).";
+      } else if (roots.length === 1) {
+        out.textContent = `Rozwiązanie: x = ${roots[0]}`;
+      } else {
+        out.textContent = `Rozwiązania: ${roots.map((r, idx) => `x${idx + 1} = ${r}`).join(", ")}`;
+      }
+    });
+  }
+})();
 
     // 3. Ułamki zwykłe (z NWD do skracania)
     function nwd(a, b) {
@@ -1438,5 +1857,207 @@ if (unitSwapBtn && unitFromEl && unitToEl) {
     calculateUnits();
   });
 }
+// --- MODUŁ 6: KONWERTER SYSTEMÓW LICZBOWYCH ---
+(function () {
+  
+
+  const DIGITS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+  const inputEl = document.getElementById("nsInput");
+  const fromSelect = document.getElementById("nsFromBase");
+  const customFromEl = document.getElementById("nsCustomBase");
+  const targetCustomEl = document.getElementById("nsTargetCustomBase");
+  const convertBtn = document.getElementById("nsConvertBtn");
+  const clearBtn = document.getElementById("nsClearBtn");
+  const errorEl = document.getElementById("nsError");
+  const resultsEl = document.getElementById("nsResults");
+
+  const outBin = document.getElementById("nsOutBin");
+  const outOct = document.getElementById("nsOutOct");
+  const outDec = document.getElementById("nsOutDec");
+  const outHex = document.getElementById("nsOutHex");
+  const outCustom = document.getElementById("nsOutCustom");
+  const customLabel = document.getElementById("nsCustomLabel");
+
+  function syncFromBaseInput() {
+    if (!fromSelect || !customFromEl) return;
+    customFromEl.style.display = fromSelect.value === "custom" ? "inline-block" : "none";
+  }
+
+  if (fromSelect) {
+    fromSelect.addEventListener("change", syncFromBaseInput);
+    syncFromBaseInput();
+  }
+
+  function parseToDecimalValue(rawStr, base) {
+    let s = rawStr.trim().toUpperCase().replace(/\s+/g, "").replace(",", ".");
+    if (!s) return { error: "Wpisz liczbę do przeliczenia." };
+
+    let sign = 1;
+    if (s.startsWith("-")) {
+      sign = -1;
+      s = s.slice(1);
+    } else if (s.startsWith("+")) {
+      s = s.slice(1);
+    }
+
+    if (!s || s === ".") return { error: "Niepoprawny format liczby." };
+    if (s.indexOf(".") !== s.lastIndexOf(".")) {
+      return { error: "Liczba może mieć tylko jeden separator dziesiętny." };
+    }
+
+    const [intPartRaw, fracPartRaw = ""] = s.split(".");
+    if (!intPartRaw && !fracPartRaw) return { error: "Niepoprawny format liczby." };
+
+    const intPart = intPartRaw || "0";
+    const validChars = DIGITS.slice(0, base);
+
+    for (const ch of intPart + fracPartRaw) {
+      if (!validChars.includes(ch)) {
+        return { error: `Znak "${ch}" jest niedozwolony w systemie o podstawie ${base}.` };
+      }
+    }
+
+    let intVal = 0;
+    for (const ch of intPart) {
+      intVal = intVal * base + DIGITS.indexOf(ch);
+      if (!Number.isSafeInteger(intVal) && base === 10) {
+        // Dla dużych liczb całkowitych w DEC użyjemy BigInt jeśli nie ma części ułamkowej
+        if (!fracPartRaw) {
+          return { bigIntVal: BigInt(sign === -1 ? "-" + intPart : intPart) };
+        }
+      }
+    }
+
+    let fracVal = 0;
+    let power = base;
+    for (const ch of fracPartRaw) {
+      fracVal += DIGITS.indexOf(ch) / power;
+      power *= base;
+    }
+
+    return { value: sign * (intVal + fracVal) };
+  }
+
+  function fromDecimalNumber(num, base, fracPlaces = 8) {
+    if (Object.is(num, -0) || num === 0) return "0";
+    const sign = num < 0 ? "-" : "";
+    const absNum = Math.abs(num);
+
+    let intPart = Math.floor(absNum);
+    let fracPart = absNum - intPart;
+
+    // Korekta drobnych błędów zmiennoprzecinkowych przy części ułamkowej
+    if (1 - fracPart < 1e-12) {
+      intPart += 1;
+      fracPart = 0;
+    }
+
+    let intStr = "";
+    if (intPart === 0) {
+      intStr = "0";
+    } else {
+      let n = intPart;
+      while (n > 0) {
+        intStr = DIGITS[n % base] + intStr;
+        n = Math.floor(n / base);
+      }
+    }
+
+    if (fracPart < 1e-12 || fracPlaces <= 0) {
+      return sign + intStr;
+    }
+
+    let fracStr = "";
+    let rem = fracPart;
+    for (let i = 0; i < fracPlaces; i++) {
+      rem *= base;
+      const digit = Math.floor(rem + 1e-12);
+      fracStr += DIGITS[digit];
+      rem -= digit;
+      if (Math.abs(rem) < 1e-11) break;
+    }
+
+    fracStr = fracStr.replace(/0+$/, "");
+    return fracStr ? `${sign}${intStr}.${fracStr}` : `${sign}${intStr}`;
+  }
+
+  function convertNumberSystem() {
+    if (!inputEl || !fromSelect) return;
+    errorEl.textContent = "";
+    resultsEl.style.display = "none";
+
+    const fromBase = fromSelect.value === "custom"
+      ? parseInt(customFromEl.value, 10)
+      : parseInt(fromSelect.value, 10);
+
+    const targetCustomBase = parseInt(targetCustomEl.value, 10);
+
+    if (Number.isNaN(fromBase) || fromBase < 2 || fromBase > 36) {
+      errorEl.textContent = "Podstawa wejściowa musi być liczbą całkowitą od 2 do 36.";
+      return;
+    }
+
+    if (Number.isNaN(targetCustomBase) || targetCustomBase < 2 || targetCustomBase > 36) {
+      errorEl.textContent = "Dodatkowa podstawa docelowa musi być liczbą od 2 do 36.";
+      return;
+    }
+
+    const parsed = parseToDecimalValue(inputEl.value, fromBase);
+    if (parsed.error) {
+      errorEl.textContent = parsed.error;
+      return;
+    }
+
+    if (parsed.bigIntVal !== undefined) {
+      const bi = parsed.bigIntVal;
+      const isNeg = bi < 0n;
+      const absBi = isNeg ? -bi : bi;
+      const prefix = isNeg ? "-" : "";
+
+      outBin.textContent = prefix + absBi.toString(2);
+      outOct.textContent = prefix + absBi.toString(8);
+      outDec.textContent = bi.toString(10);
+      outHex.textContent = prefix + absBi.toString(16).toUpperCase();
+      customLabel.textContent = String(targetCustomBase);
+      outCustom.textContent = prefix + absBi.toString(targetCustomBase).toUpperCase();
+      resultsEl.style.display = "block";
+      return;
+    }
+
+    const val = parsed.value;
+    const cleanDec = Number.isInteger(val) ? String(val) : String(Number(val.toFixed(8)));
+
+    outBin.textContent = fromDecimalNumber(val, 2, 10);
+    outOct.textContent = fromDecimalNumber(val, 8, 8);
+    outDec.textContent = cleanDec;
+    outHex.textContent = fromDecimalNumber(val, 16, 8);
+    customLabel.textContent = String(targetCustomBase);
+    outCustom.textContent = fromDecimalNumber(val, targetCustomBase, 8);
+    resultsEl.style.display = "block";
+  }
+
+  if (convertBtn) {
+    convertBtn.addEventListener("click", convertNumberSystem);
+  }
+
+  if (inputEl) {
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        convertNumberSystem();
+      }
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      inputEl.value = "";
+      errorEl.textContent = "";
+      resultsEl.style.display = "none";
+      inputEl.focus();
+    });
+  }
+})();
 
 populateUnitSelects();

@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Multitool</title>
-    <link rel="stylesheet" href="style.css" />
+  <title>Multitool — kalkulator, wykresy funkcji, systemy liczbowe i konwertery</title>
+  <meta name="description" content="Darmowy multitool w przeglądarce: kalkulator klawiszowy, pierwiastki, potęgi, równania, wykresy funkcji, konwerter systemów liczbowych (BIN, OCT, DEC, HEX, 2-36), konwerter jednostek, syntezator mowy i konwerter obrazków." />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="box">
@@ -15,6 +16,7 @@
       <button class="tab-btn" onclick="openTab('calc', this)">Kalkulator</button>
       <button class="tab-btn" onclick="openTab('plot', this)">Wykres funkcji</button>
       <button type="button" class="tab-btn" onclick="openTab('units', this)">Konwerter jednostek</button>
+      <button type="button" class="tab-btn" onclick="openTab('numsys', this)">Systemy liczbowe</button>
     </div>
 
     <!-- ZAKŁADKA 1: KONWERTER -->
@@ -139,44 +141,148 @@
 
       <hr style="border: 0; border-top: 1px solid #334155; margin: 18px 0;" />
 
-      <!-- 2. PIERWIASTKI (POJEDYNCZY + DODAWANIE / ODEJMOWANIE) -->
       <div class="row">
-        <strong>Pierwiastki (pojedynczy, dodawanie i odejmowanie):</strong>
+  <strong>Pierwiastki:</strong>
+
+  <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+    <select id="rootCombineOp" style="width: auto; min-width: 145px; padding: 7px 10px; font-size: 14px;">
+      <option value="none">1 pierwiastek</option>
+      <option value="+">+ dodaj drugi</option>
+      <option value="-">- odejmij drugi</option>
+      <option value="*">× pomnóż</option>
+      <option value="/">÷ podziel</option>
+    </select>
+    <button type="button" id="rootCalcBtn">Oblicz</button>
+  </div>
+
+  <div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px;">
+    <!-- PIERWSZY PIERWIASTEK -->
+    <div id="firstRootBox" style="display: inline-flex; align-items: center; gap: 6px;">
+      <input type="number" id="r1Mult" step="any" value="1" placeholder="1" title="Mnożnik"
+             style="width: 56px; min-width: 56px; max-width: 56px; padding: 7px; font-size: 14px; text-align: center;" />
+      <input type="number" id="r1Deg" step="1" min="1" value="2" placeholder="2" title="Stopień"
+             style="width: 42px; min-width: 42px; max-width: 42px; padding: 4px; font-size: 12px; text-align: center; align-self: flex-start;" />
+      <span style="font-size: 28px; line-height: 1; user-select: none;">√</span>
+      <span style="border-top: 2px solid currentColor; padding-top: 4px; display: inline-flex;">
+        <input type="number" id="r1Base" step="any" placeholder="liczba" title="Liczba pod pierwiastkiem"
+               style="width: 96px; min-width: 96px; max-width: 96px; padding: 7px; font-size: 14px; text-align: center;" />
+      </span>
+    </div>
+
+    <span id="rootOpBadge" style="display: none; font-size: 22px; font-weight: bold;">+</span>
+
+    <!-- DRUGI PIERWIASTEK -->
+    <div id="secondRootBox" style="display: none; align-items: center; gap: 6px;">
+      <input type="number" id="r2Mult" step="any" value="1" placeholder="1" title="Mnożnik"
+             style="width: 56px; min-width: 56px; max-width: 56px; padding: 7px; font-size: 14px; text-align: center;" />
+      <input type="number" id="r2Deg" step="1" min="1" value="2" placeholder="2" title="Stopień"
+             style="width: 42px; min-width: 42px; max-width: 42px; padding: 4px; font-size: 12px; text-align: center; align-self: flex-start;" />
+      <span style="font-size: 28px; line-height: 1; user-select: none;">√</span>
+      <span style="border-top: 2px solid currentColor; padding-top: 4px; display: inline-flex;">
+        <input type="number" id="r2Base" step="any" placeholder="liczba" title="Liczba pod pierwiastkiem"
+               style="width: 96px; min-width: 96px; max-width: 96px; padding: 7px; font-size: 14px; text-align: center;" />
+      </span>
+    </div>
+  </div>
+
+  <div id="rootResult" style="margin-top: 10px; font-weight: bold;"></div>
+</div>
+      <!-- 2B. POTĘGI -->
+      <div class="row">
+  <strong>Potęgowanie i wzory skróconego mnożenia:</strong>
+
+  <div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+    <select id="powModeSelect" style="width: auto; min-width: 220px; padding: 7px 10px; font-size: 14px;">
+      <option value="pow">Potęga (a^b)</option>
+      <option value="fracPow">Potęga ułamkowa a^(m/n)</option>
+      <option value="fracToInt">Ułamek do potęgi całkowitej (p/q)^k</option>
+      <option value="fracToFrac">Ułamek do potęgi ułamkowej (p/q)^(m/n)</option>
+      <option value="rootToInt">Pierwiastek do potęgi całkowitej (m·ⁿ√a)^k</option>
+      <option value="formulas">Wzory skróconego mnożenia (stopień 2 lub 3)</option>
+    </select>
+    <button type="button" id="powCalcBtn">Oblicz</button>
+  </div>
+
+  <!-- 1. ZWYKŁA POTĘGA -->
+  <div id="powBoxStandard" style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+    <input type="number" id="powBase" step="any" placeholder="podstawa (a)" style="width: 110px; padding: 7px; text-align: center;" />
+    <span style="font-size: 18px; font-weight: bold;">^</span>
+    <input type="number" id="powExp" step="any" placeholder="wykładnik (b)" style="width: 110px; padding: 7px; text-align: center;" />
+  </div>
+
+  <!-- 2. POTĘGA UŁAMKOWA a^(m/n) -->
+  <div id="powBoxFrac" style="margin-top: 10px; display: none; flex-wrap: wrap; align-items: center; gap: 6px;">
+    <input type="number" id="powFracBase" step="any" placeholder="podstawa (a)" style="width: 105px; padding: 7px; text-align: center;" />
+    <span style="font-size: 16px; font-weight: bold;">^(</span>
+    <input type="number" id="powFracNum" step="any" placeholder="licznik" style="width: 75px; padding: 7px; text-align: center;" />
+    <span>/</span>
+    <input type="number" id="powFracDen" step="any" placeholder="mianownik" style="width: 85px; padding: 7px; text-align: center;" />
+    <span style="font-size: 16px; font-weight: bold;">)</span>
+  </div>
+
+  <!-- 3. UŁAMEK DO POTĘGI CAŁKOWITEJ (p/q)^k -->
+  <div id="powBoxFracToInt" style="margin-top: 10px; display: none; flex-wrap: wrap; align-items: center; gap: 6px;">
+    <span>(</span>
+    <input type="number" id="f2iNum" step="1" placeholder="licznik p" style="width: 80px; padding: 7px; text-align: center;" />
+    <span>/</span>
+    <input type="number" id="f2iDen" step="1" placeholder="mianownik q" style="width: 92px; padding: 7px; text-align: center;" />
+    <span>)^</span>
+    <input type="number" id="f2iExp" step="1" placeholder="wykładnik k" style="width: 92px; padding: 7px; text-align: center;" />
+  </div>
+
+  <!-- 4. UŁAMEK DO POTĘGI UŁAMKOWEJ (p/q)^(m/n) -->
+  <div id="powBoxFracToFrac" style="margin-top: 10px; display: none; flex-wrap: wrap; align-items: center; gap: 6px;">
+    <span>(</span>
+    <input type="number" id="f2fBaseNum" step="any" placeholder="licznik p" style="width: 78px; padding: 7px; text-align: center;" />
+    <span>/</span>
+    <input type="number" id="f2fBaseDen" step="any" placeholder="mianownik q" style="width: 88px; padding: 7px; text-align: center;" />
+    <span>)^(</span>
+    <input type="number" id="f2fExpNum" step="any" placeholder="licznik m" style="width: 78px; padding: 7px; text-align: center;" />
+    <span>/</span>
+    <input type="number" id="f2fExpDen" step="any" placeholder="mianownik n" style="width: 88px; padding: 7px; text-align: center;" />
+    <span>)</span>
+  </div>
+
+  <!-- 5. PIERWIASTEK DO POTĘGI CAŁKOWITEJ (m * deg√base)^k -->
+  <div id="powBoxRootToInt" style="margin-top: 10px; display: none; flex-wrap: wrap; align-items: center; gap: 6px;">
+    <span>(</span>
+    <input type="number" id="r2iMult" step="any" value="1" placeholder="mnożnik" style="width: 68px; padding: 7px; text-align: center;" />
+    <span>·</span>
+    <input type="number" id="r2iDeg" step="1" min="1" value="2" placeholder="stopień" style="width: 66px; padding: 7px; text-align: center;" />
+    <span style="font-size: 20px;">√</span>
+    <input type="number" id="r2iBase" step="any" placeholder="liczba" style="width: 86px; padding: 7px; text-align: center;" />
+    <span>)^</span>
+    <input type="number" id="r2iExp" step="1" placeholder="potęga k" style="width: 82px; padding: 7px; text-align: center;" />
+  </div>
+
+  <!-- 6. WZORY SKRÓCONEGO MNOŻENIA (Z NIEWIADOMĄ I WYBOREM STOPNIA 2 LUB 3) -->
+  <div id="powBoxFormulas" style="margin-top: 10px; display: none; flex-wrap: wrap; align-items: center; gap: 8px;">
+    <select id="formDegree" style="width: auto; min-width: 115px; padding: 7px 8px;">
+      <option value="2">Stopień 2</option>
+      <option value="3">Stopień 3</option>
+    </select>
+    <input type="text" id="formVar" value="x" maxlength="3" placeholder="niewiadoma" title="Symbol niewiadomej, np. x" style="width: 74px; padding: 7px; text-align: center;" />
+    <input type="number" id="formK" step="any" placeholder="liczba k" title="Liczba k w nawiasie" style="width: 90px; padding: 7px; text-align: center;" />
+    <input type="number" id="formVarVal" step="any" placeholder="opcjonalnie x =" title="Opcjonalna wartość niewiadomej do podstawienia" style="width: 125px; padding: 7px; text-align: center;" />
+  </div>
+
+  <div id="powResult" style="margin-top: 10px; line-height: 1.55; font-weight: bold;"></div>
+</div>
+
+      <!-- 2C. RÓWNANIA DOWOLNEGO STOPNIA -->
+      <div class="row">
+        <strong>Równania dowolnego stopnia (f(x) = 0):</strong>
         <div style="font-size: 13px; color: #94a3b8; margin-top: 4px;">
-          Wzór: <em>mnożnik1 × ⁿ√(liczba1) [± mnożnik2 × ᵐ√(liczba2)]</em>. Jeśli nie dodajesz drugiego, zostaw drugie pole liczby puste.
+          Wpisz lewą stronę równania (wszystko przeniesione na jedną stronę, przyrównane do 0). Obsługuje dowolny stopień, np. <em>2x - 8</em>, <em>x^2 - 5x + 6</em>, <em>x^3 - 6x^2 + 11x - 6</em>, <em>x^5 - 32</em>.
         </div>
 
-        <div style="margin-top: 10px;">
-          <span>Mnożnik 1:</span>
-          <input type="number" id="r1Mult" step="any" value="1" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-          <span>Stopień n:</span>
-          <input type="number" id="r1Deg" step="1" min="1" value="3" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-          <span>Liczba 1:</span>
-          <input type="number" id="r1Base" step="any" placeholder="np. 8" style="width: 90px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+        <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+          <input type="text" id="eqInput" placeholder="np. x^3 - 6x^2 + 11x - 6" style="width: 240px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+          <span>= 0</span>
+          <button type="button" id="eqCalcBtn">Rozwiąż równanie</button>
         </div>
-
-        <div style="margin-top: 10px;">
-          <select id="rootCombineOp">
-            <option value="none">Tylko pierwszy pierwiastek</option>
-            <option value="+">+ Dodaj drugi pierwiastek</option>
-            <option value="-">- Odejmij drugi pierwiastek</option>
-          </select>
-        </div>
-
-        <div id="secondRootBox" style="margin-top: 10px;">
-          <span>Mnożnik 2:</span>
-          <input type="number" id="r2Mult" step="any" value="1" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-          <span>Stopień m:</span>
-          <input type="number" id="r2Deg" step="1" min="1" value="3" style="width: 70px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-          <span>Liczba 2:</span>
-          <input type="number" id="r2Base" step="any" placeholder="np. 27" style="width: 90px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-        </div>
-
-        <button type="button" id="rootCalcBtn" style="margin-top: 12px;">Oblicz pierwiastki</button>
-        <div id="rootResult" style="margin-top: 8px; font-weight: bold;"></div>
+        <div id="eqResult" style="margin-top: 8px; font-weight: bold;"></div>
       </div>
-
-      <hr style="border: 0; border-top: 1px solid #334155; margin: 18px 0;" />
 
       <!-- 3. UŁAMKI ZWYKŁE -->
       <div class="row">
@@ -244,43 +350,85 @@
         Najedź lub kliknij na wykresie, aby sprawdzić współrzędne <strong>(x, y)</strong> i wartość <strong>f(x)</strong>.
       </div>
           <!-- ZAKŁADKA 5: KONWERTER JEDNOSTEK -->
- <div id="units" class="tab-content">
-   <h1>Konwerter jednostek</h1>
+    <div id="units" class="tab-content">
+      <h1>Konwerter jednostek</h1>
 
-   <div class="row">
-     <label for="unitCategory">Kategoria: </label>
-     <select id="unitCategory">
-       <option value="length">Długość</option>
-       <option value="mass">Waga / Masa</option>
-       <option value="time">Czas</option>
-       <option value="force">Siła</option>
-       <option value="acceleration">Przyspieszenie</option>
-     </select>
-   </div>
+      <div class="row">
+        <label for="unitCategory">Kategoria: </label>
+        <select id="unitCategory">
+          <option value="length">Długość</option>
+          <option value="mass">Waga / Masa</option>
+          <option value="time">Czas</option>
+          <option value="force">Siła</option>
+          <option value="acceleration">Przyspieszenie</option>
+        </select>
+      </div>
 
-   <div class="row">
-     <label for="unitValue">Wartość: </label>
-     <input type="number" id="unitValue" value="1" step="any" style="width: 160px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
-   </div>
+      <div class="row">
+        <label for="unitValue">Wartość: </label>
+        <input type="number" id="unitValue" value="1" step="any" style="width: 160px; padding: 8px; border-radius: 6px; border: 1px solid #334155; background: #0f1318; color: #fff;" />
+      </div>
 
-   <div class="row">
-     <label for="unitFrom">Z: </label>
-     <select id="unitFrom"></select>
+      <div class="row">
+        <label for="unitFrom">Z: </label>
+        <select id="unitFrom"></select>
 
-     <label for="unitTo" style="margin-left: 12px;">Na: </label>
-     <select id="unitTo"></select>
-   </div>
+        <label for="unitTo" style="margin-left: 12px;">Na: </label>
+        <select id="unitTo"></select>
+      </div>
 
-   <div class="row">
-     <button type="button" id="unitSwapBtn">Zamień miejscami</button>
-   </div>
+      <div class="row">
+        <button type="button" id="unitSwapBtn">Zamień miejscami</button>
+      </div>
 
-   <div id="unitResult" style="font-size: 18px; font-weight: bold; margin: 12px 0;"></div>
-   <div id="unitBreakdown" style="font-size: 13px; color: #94a3b8; line-height: 1.5;"></div>
- </div>
+      <div id="unitResult" style="font-size: 18px; font-weight: bold; margin: 12px 0;"></div>
+      <div id="unitBreakdown" style="font-size: 13px; color: #94a3b8; line-height: 1.5;"></div>
+    </div>
+
+    <!-- ZAKŁADKA 6: SYSTEMY LICZBOWE -->
+    <div id="numsys" class="tab-content">
+      <div class="row">
+        <h2>Systemy liczbowe</h2>
+
+        <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <input type="text" id="nsInput" placeholder="np. 255, 11111111, FF, -1A.4"
+                 style="width: 220px; padding: 8px; font-size: 14px;" />
+
+          <select id="nsFromBase" style="width: auto; min-width: 150px; padding: 8px; font-size: 14px;">
+            <option value="10">DEC (dziesiętny - 10)</option>
+            <option value="2">BIN (dwójkowy - 2)</option>
+            <option value="8">OCT (ósemkowy - 8)</option>
+            <option value="16">HEX (szesnastkowy - 16)</option>
+            <option value="custom">Inna podstawa (2–36)</option>
+          </select>
+
+          <input type="number" id="nsCustomBase" min="2" max="36" value="5" placeholder="podstawa"
+                 title="Podstawa wejściowa (2–36)"
+                 style="display: none; width: 90px; padding: 8px; text-align: center;" />
+
+          <button type="button" id="nsConvertBtn">Przelicz</button>
+          <button type="button" id="nsClearBtn">Wyczyść</button>
+        </div>
+
+        <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+          <span style="font-size: 13px; opacity: 0.85;">Dodatkowa podstawa docelowa (2–36):</span>
+          <input type="number" id="nsTargetCustomBase" min="2" max="36" value="13"
+                 style="width: 75px; padding: 6px; text-align: center;" />
+        </div>
+
+        <div id="nsError" style="margin-top: 10px; color: #f87171; font-weight: bold;"></div>
+
+        <div id="nsResults" style="margin-top: 12px; display: none; line-height: 1.7;">
+          <div><strong>BIN (2):</strong> <span id="nsOutBin"></span></div>
+          <div><strong>OCT (8):</strong> <span id="nsOutOct"></span></div>
+          <div><strong>DEC (10):</strong> <span id="nsOutDec"></span></div>
+          <div><strong>HEX (16):</strong> <span id="nsOutHex"></span></div>
+          <div><strong>Podstawa <span id="nsCustomLabel">13</span>:</strong> <span id="nsOutCustom"></span></div>
+        </div>
+      </div>
+    </div>
   </div>
 
- <script src="script.js"></script>
-    </div>
+  <script src="script.js"></script>
 </body>
 </html>
